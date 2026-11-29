@@ -48,9 +48,40 @@ function pasteFromClipboard() {
     })
 }
 
+// Removes // and /* */ comments while leaving string contents alone.
+// Newlines are kept so line numbers still match the editor.
+function stripComments(code) {
+    var out = "";
+    var quote = null;
+    for (var i = 0; i < code.length; i++) {
+        var c = code[i], n = code[i + 1];
+        if (quote) {
+            out += c;
+            if (c === "\\") { out += n || ""; i++; }
+            else if (c === quote || c === "\n") quote = null;
+        } else if (c === '"' || c === "'") {
+            quote = c;
+            out += c;
+        } else if (c === "/" && n === "/") {
+            while (i < code.length && code[i] !== "\n") i++;
+            out += "\n";
+        } else if (c === "/" && n === "*") {
+            i += 2;
+            while (i < code.length && !(code[i] === "*" && code[i + 1] === "/")) {
+                if (code[i] === "\n") out += "\n";
+                i++;
+            }
+            i++;
+        } else {
+            out += c;
+        }
+    }
+    return out;
+}
+
 function executeCode() {
-    var code = document.getElementById("codeeditor").value;
-    code = code.replace(/\n/g, "");
+    var code = stripComments(document.getElementById("codeeditor").value);
+    code = code.replace(/\r?\n/g, "");
     $se("runCode", code)
 }
 
