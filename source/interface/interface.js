@@ -85,6 +85,14 @@ function executeCode() {
     $se("runCode", code)
 }
 
+function exportToEditor() {
+    $se("exportNetwork").then((code) => {
+        // an empty result means there is nothing to export: leave the editor alone
+        if (!code) { return; }
+        document.getElementById("codeeditor").value = code;
+        saveCode();
+    })
+}
 function clearEditor() {
     document.getElementById("codeeditor").value = "";
 }
