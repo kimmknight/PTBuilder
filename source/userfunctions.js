@@ -1,3 +1,9 @@
+getExistingDevice = function(deviceName) {
+    var device = ipc.network().getDevice(deviceName);
+    if (!device) { throw new Error("Object " + deviceName + " does not exist"); }
+    return device;
+}
+
 addDevice = function(deviceName, deviceModel, x, y) {
     var deviceType = allDeviceTypes[deviceModel];
     var originalDeviceName = ipc.appWindow().getActiveWorkspace().getLogicalWorkspace().addDevice(deviceType, deviceModel, x, y);
@@ -15,7 +21,7 @@ addDevice = function(deviceName, deviceModel, x, y) {
 }
 
 addModule = function(deviceName, slot, model) {
-    var device = ipc.network().getDevice(deviceName);
+    var device = getExistingDevice(deviceName);
 
     powerState = device.getPower();
     device.setPower(false);
@@ -45,7 +51,7 @@ addLink = function(device1Name, device1Interface, device2Name, device2Interface,
 }
 
 configurePcIp = function(deviceName, dhcpEnabled = undefined, ipaddress = undefined, subnetMask = undefined, defaultGateway = undefined, dnsServer = undefined) {
-    var device = ipc.network().getDevice(deviceName);
+    var device = getExistingDevice(deviceName);
     var port = device.getPort("FastEthernet0");
     if (dhcpEnabled) device.setDhcpFlag(dhcpEnabled);
     if (ipaddress && subnetMask) port.setIpSubnetMask(ipaddress, subnetMask);
@@ -54,7 +60,7 @@ configurePcIp = function(deviceName, dhcpEnabled = undefined, ipaddress = undefi
 }
 
 configurePcIpv6 = function(deviceName, autoConfig = false, ipv6Address = undefined, prefix = 64, defaultGateway = undefined) {
-    var device = ipc.network().getDevice(deviceName);
+    var device = getExistingDevice(deviceName);
     var port = device.getPort("FastEthernet0");
     port.setIpv6Enabled(true);
     port.setIpv6AddressAutoConfig(autoConfig);
@@ -63,7 +69,7 @@ configurePcIpv6 = function(deviceName, autoConfig = false, ipv6Address = undefin
 }
 
 configureIosDevice = function(deviceName, commands) {
-    var device = ipc.network().getDevice(deviceName);
+    var device = getExistingDevice(deviceName);
     var deviceType = device.getType();
     if (deviceType <= 1 || deviceType == 16) {
         device.skipBoot();
