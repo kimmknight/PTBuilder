@@ -68,13 +68,53 @@ configurePcIpv6 = function(deviceName, autoConfig = false, ipv6Address = undefin
     if (defaultGateway) port.setv6DefaultGateway(defaultGateway);
 }
 
+expandInterfaceRanges = function(commandsArray) {
+    // The 3560-24PS ignores "interface range" when it is sent through enterCommand.
+    // Rewrite each range as one "interface" block per port, which does work.
+    // A range block ends at exit, end, or a command that starts another mode.
+    var endsBlock = /^(exit|end|interface|vlan\s+\d|router|line|hostname)\b/i;
+    var result = [];
+    for (var i = 0; i < commandsArray.length; i++) {
+        var match = commandsArray[i].trim().match(/^interface\s+range\s+(.+)$/i);
+        var ports = match ? expandPortList(match[1]) : null;
+        if (!ports) {
+            result.push(commandsArray[i]);
+            continue;
+        }
+        var block = [];
+        while (i + 1 < commandsArray.length && !endsBlock.test(commandsArray[i + 1].trim())) {
+            block.push(commandsArray[++i]);
+        }
+        // a plain "exit" ends the block and is replaced by the exit after each port
+        if (i + 1 < commandsArray.length && /^exit$/i.test(commandsArray[i + 1].trim())) { i++; }
+        for (var port of ports) {
+            result.push("interface " + port);
+            result = result.concat(block);
+            result.push("exit");
+        }
+    }
+    return result;
+}
+expandPortList = function(list) {
+    // "FastEthernet0/1 - 4, GigabitEthernet0/1" -> ["FastEthernet0/1", ..., "GigabitEthernet0/1"]
+    // Returns null when the list is not understood, so the line is sent unchanged.
+    var ports = [];
+    for (var item of list.split(",")) {
+        var m = item.trim().match(/^([A-Za-z][A-Za-z-]*)\s*((?:\d+\/)*)(\d+)(?:\s*-\s*(?:[A-Za-z][A-Za-z-]*\s*(?:\d+\/)*)?(\d+))?$/);
+        if (!m) { return null; }
+        var first = parseInt(m[3]), last = m[4] === undefined ? first : parseInt(m[4]);
+        if (last < first || last - first > 99) { return null; }
+        for (var n = first; n <= last; n++) { ports.push(m[1] + m[2] + n); }
+    }
+    return ports;
+}
 configureIosDevice = function(deviceName, commands) {
     var device = getExistingDevice(deviceName);
     var deviceType = device.getType();
     if (deviceType <= 1 || deviceType == 16) {
         device.skipBoot();
     }
-    commandsArray = commands.split("\n");
+    commandsArray = expandInterfaceRanges(commands.split("\n"));
     device.enterCommand("!", "global");
     for (var command of commandsArray) {
         device.enterCommand(command, "");
