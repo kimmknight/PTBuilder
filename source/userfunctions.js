@@ -72,7 +72,7 @@ expandInterfaceRanges = function(commandsArray) {
     // The 3560-24PS ignores "interface range" when it is sent through enterCommand.
     // Rewrite each range as one "interface" block per port, which does work.
     // A range block ends at exit, end, or a command that starts another mode.
-    var endsBlock = /^(exit|end|interface|vlan\s+\d|router|line|hostname)\b/i;
+    var endsBlock = /^(exit|end|interface|vlan\s+\d+|router|line|hostname)\b/i;
     var result = [];
     for (var i = 0; i < commandsArray.length; i++) {
         var match = commandsArray[i].trim().match(/^interface\s+range\s+(.+)$/i);
