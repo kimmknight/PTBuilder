@@ -32,6 +32,7 @@
         indicator.title = "MCP Bridge: waiting...";
         var runBtn = document.querySelector("button.btn-outline-success");
         if (runBtn) runBtn.parentNode.insertBefore(indicator, runBtn.nextSibling);
+        showRunStatus("Ready", "text-secondary");
         setInterval(poll, 500);
     });
 })();
@@ -82,15 +83,43 @@ function stripComments(code) {
 function executeCode() {
     var code = stripComments(document.getElementById("codeeditor").value);
     code = code.replace(/\r?\n/g, "");
-    $se("runCode", code)
+    showRunStatus("Running...", "text-secondary");
+    $se("runCode", code).then((result) => {
+        // runCode returns true on success, false on a runtime error and nothing on a syntax error
+        if (result === true) {
+            showRunStatus("Run finished at " + new Date().toLocaleTimeString(), "text-success");
+        } else {
+            showRunStatus("Run failed at " + new Date().toLocaleTimeString() + " (see the error message)", "text-danger");
+        }
+    }).catch(() => {
+        showRunStatus("Run failed at " + new Date().toLocaleTimeString(), "text-danger");
+    });
+}
+
+function showRunStatus(message, colourClass) {
+    var status = document.getElementById("runstatus");
+    if (!status) {
+        // create the status line if index.html does not have one
+        status = document.createElement("span");
+        status.id = "runstatus";
+        var runBtn = document.querySelector("button.btn-outline-success");
+        if (!runBtn) return;
+        runBtn.parentNode.appendChild(status);
+    }
+    status.textContent = message;
+    status.className = "small ms-2 " + colourClass;
 }
 
 function exportToEditor() {
     $se("exportNetwork").then((code) => {
         // an empty result means there is nothing to export: leave the editor alone
-        if (!code) { return; }
+        if (!code) {
+            showRunStatus("Nothing to export", "text-secondary");
+            return;
+        }
         document.getElementById("codeeditor").value = code;
         saveCode();
+        showRunStatus("Exported at " + new Date().toLocaleTimeString(), "text-success");
     })
 }
 function clearEditor() {

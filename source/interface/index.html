@@ -27,6 +27,7 @@
             <button class="btn btn-sm btn-outline-secondary shadow-none me-1" onclick="copyToClipboard()">Copy</button>
             <button class="btn btn-sm btn-outline-info shadow-none me-1" onclick="exportToEditor()">Export</button>
             <button class="btn btn-sm btn-outline-danger shadow-none" onclick="clearEditor()">Clear</button>
+            <span id="runstatus" class="small ms-2"></span>
         </div>
         <textarea id="codeeditor" class="form-control font-monospace shadow-none flex-grow-1" onchange="saveCode()"></textarea>
     </div>
