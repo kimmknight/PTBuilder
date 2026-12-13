@@ -80,8 +80,36 @@ function stripComments(code) {
     return out;
 }
 
-function executeCode() {
+// Heuristic check for lines that probably end a statement without a semicolon.
+// executeCode() joins every line, so the next statement would run straight on and
+// the whole script fails to parse. Returns the 1-based line numbers to look at.
+// It can flag valid code, so the caller offers "Run anyway".
+function findMissingSemicolons(code) {
+    var lines = code.split(/\r?\n/).map(function (l) { return l.trim(); });
+    var found = [];
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        if (!line || !/[\w$)\]"'`]$/.test(line)) continue;
+        // block headers and bare else/do/try: the next line is their body
+        if (/^(\}\s*)?(if|for|while|switch|catch|function)\b.*\)$/.test(line)) continue;
+        if (/(^|[\s}])(else|do|try|finally)$/.test(line)) continue;
+        var next = "";
+        for (var j = i + 1; j < lines.length && !next; j++) next = lines[j];
+        // the last statement does not need one; a continuation on the next line is fine
+        if (!next || /^[}\])\.,?:+\-*\/%&|=<>{]/.test(next)) continue;
+        found.push(i + 1);
+    }
+    return found;
+}
+function executeCode(skipCheck) {
     var code = stripComments(document.getElementById("codeeditor").value);
+    if (skipCheck !== true) {
+        var missing = findMissingSemicolons(code);
+        if (missing.length) {
+            showSemicolonWarning(missing);
+            return;
+        }
+    }
     code = code.replace(/\r?\n/g, "");
     showRunStatus("Running...", "text-secondary");
     $se("runCode", code).then((result) => {
@@ -110,6 +138,16 @@ function showRunStatus(message, colourClass) {
     status.className = "small ms-2 " + colourClass;
 }
 
+function showSemicolonWarning(lines) {
+    showRunStatus("Possible missing semicolon on line " + lines.join(", ") + ". ", "text-warning");
+    var status = document.getElementById("runstatus");
+    if (!status) return;
+    var btn = document.createElement("button");
+    btn.className = "btn btn-sm btn-outline-warning shadow-none py-0";
+    btn.textContent = "Run anyway";
+    btn.onclick = function () { executeCode(true); };
+    status.appendChild(btn);
+}
 function exportToEditor() {
     $se("exportNetwork").then((code) => {
         // an empty result means there is nothing to export: leave the editor alone
